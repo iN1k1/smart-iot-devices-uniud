@@ -15,6 +15,7 @@ test_selection() (
     setup_adafruit() { calls+="adafruit "; }
     setup_telegram_bot() { calls+="telegram "; }
     setup_aiagents() { calls+="ai "; }
+    run_pi_cleanup() { calls+="cleanup "; }
     main "$@" >/dev/null
     if [ "$calls" != "$expected" ]; then
         printf 'Expected "%s", got "%s"\n' "$expected" "$calls" >&2
@@ -26,6 +27,8 @@ all="env:true mosquitto influxdb grafana adafruit telegram ai "
 test_selection "$all" --recreate-venv
 test_selection "$all" --all --recreate-venv
 test_selection "env:false mosquitto influxdb grafana adafruit telegram ai "
+test_selection "cleanup " --cleanup
+test_selection "telegram cleanup " --telegram --cleanup
 test_selection "env:true telegram " --recreate-venv --telegram
 test_selection "env:true ai " --ai --recreate-venv
 test_selection "env:true " --recreate-venv --env-setup

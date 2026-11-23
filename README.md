@@ -43,11 +43,13 @@ With no options, `setup.sh` runs every step. To run only some, pass their flags:
 | `--adafruit` | Installs the DHT sensor library (`adafruit-circuitpython-dht`) |
 | `--telegram` | Installs `python-telegram-bot` and checks the bot token in `siotd.conf` |
 | `--ai` | Installs `smolagents[litellm]`, CPU-only PyTorch, `ultralytics`, `opencv-python` and `ncnn`; installs Ollama and pulls the `qwen3:0.6b` model; creates `~/Desktop/SIoTD-Projects/ai/.env` |
-| `--all` | Runs every step |
+| `--cleanup` | Runs `pi-cleanup.sh` (using `sudo` if needed); downloads it with `wget` from this repository if it is missing |
+| `--all` | Runs all setup steps (does not include cleanup) |
 
 Run `--env-setup` once before using the other flags on their own, because they install into
 the virtual environment it creates. The `--ai` step downloads PyTorch and an LLM, so it
 takes a while and needs a few GB of free space.
+The cleanup script performs system cleanup and prompts before some potentially risky steps.
 
 ### Services started by setup
 

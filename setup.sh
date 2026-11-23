@@ -49,6 +49,46 @@ check_virtualenv() {
     fi
 }
 
+run_pi_cleanup() {
+    local cleanup_dir cleanup_script cleanup_tmp
+    local cleanup_url="https://raw.githubusercontent.com/iN1k1/smart-iot-devices-uniud/main/pi-cleanup.sh"
+
+    cleanup_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || return 1
+    cleanup_script="$cleanup_dir/pi-cleanup.sh"
+
+    if [ ! -f "$cleanup_script" ]; then
+        if ! command_exists wget; then
+            printf "%b\n" "${RED}❌ wget is required to download pi-cleanup.sh${NC}" >&2
+            return 1
+        fi
+
+        cleanup_tmp="$(mktemp "${cleanup_script}.XXXXXX")" || {
+            printf "%b\n" "${RED}❌ Failed to prepare a download path for pi-cleanup.sh${NC}" >&2
+            return 1
+        }
+        if ! wget -O "$cleanup_tmp" "$cleanup_url" || [ ! -s "$cleanup_tmp" ]; then
+            rm -f -- "$cleanup_tmp"
+            printf "%b\n" "${RED}❌ Failed to download pi-cleanup.sh from $cleanup_url${NC}" >&2
+            return 1
+        fi
+        if ! mv -- "$cleanup_tmp" "$cleanup_script"; then
+            rm -f -- "$cleanup_tmp"
+            printf "%b\n" "${RED}❌ Failed to save pi-cleanup.sh to $cleanup_script${NC}" >&2
+            return 1
+        fi
+    fi
+
+    if [ "${EUID:-$(id -u)}" -eq 0 ]; then
+        bash "$cleanup_script"
+    else
+        if ! command_exists sudo; then
+            printf "%b\n" "${RED}❌ sudo is required to run pi-cleanup.sh${NC}" >&2
+            return 1
+        fi
+        sudo bash "$cleanup_script"
+    fi
+}
+
 # Main setup function
 main() {
     local setup_env=false
@@ -60,6 +100,7 @@ main() {
     local setup_aiagents=false
     local setup_all=false
     local recreate_venv=false
+    local setup_cleanup=false
 
     if [ "$#" -eq 1 ] && [ "$1" = "--recreate-venv" ]; then
         setup_all=true
@@ -76,6 +117,7 @@ main() {
             --adafruit) setup_adafruit=true ;;
             --telegram) setup_telegram=true ;;
             --ai) setup_aiagents=true ;;
+            --cleanup) setup_cleanup=true ;;
             --all) setup_all=true ;;
             -h|--help) show_usage; exit 0 ;;
             *) echo "Unknown option: $1"; show_usage; exit 1 ;;
@@ -87,7 +129,8 @@ main() {
     if [ "$setup_env" = false ] && [ "$setup_mosquitto" = false ] && \
        [ "$setup_influxdb" = false ] && [ "$setup_grafana" = false ] && \
        [ "$setup_adafruit" = false ] && [ "$setup_telegram" = false ] && \
-       [ "$setup_aiagents" = false ] && [ "$setup_all" = false ]; then
+       [ "$setup_aiagents" = false ] && [ "$setup_cleanup" = false ] && \
+       [ "$setup_all" = false ]; then
         printf "%b\n" "${BLUE}No specific options provided. Running all configurations...${NC}"
         setup_all=true
     fi
@@ -138,6 +181,10 @@ main() {
         setup_aiagents
     fi
 
+    if [ "$setup_cleanup" = true ]; then
+        run_pi_cleanup || exit 1
+    fi
+
     printf "\n%b\n" "${GREEN}✨ All requested setups completed successfully!${NC}"
 }
 
@@ -155,7 +202,8 @@ Options:
   --adafruit     Set up Adafruit dependencies
   --telegram     Set up Telegram bot
   --ai           Set up AI Agents/configuration
-  --all          Run all setup steps
+  --cleanup      Run pi-cleanup.sh (uses sudo when not root)
+  --all          Run all setup steps (does not include cleanup)
   -h, --help     Show this help message
 
 Example:

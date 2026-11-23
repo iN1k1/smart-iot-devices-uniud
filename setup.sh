@@ -269,7 +269,7 @@ EOL
     print_section "Setting Up Python Virtual Environment"
     if [ "$recreate_venv" = true ]; then
         printf "%b\n" "${YELLOW}♻️  Re-creating virtual environment at $VENV_DIR${NC}"
-        if [ "${VIRTUAL_ENV:-}" = "$VENV_DIR" ] && declare -F deactivate >/dev/null; then
+        if [ "${VIRTUAL_ENV:-}" = "$VENV_DIR" ] && command -v deactivate >/dev/null 2>&1; then
             deactivate
         fi
         if [ -e "$VENV_DIR" ] || [ -L "$VENV_DIR" ]; then
